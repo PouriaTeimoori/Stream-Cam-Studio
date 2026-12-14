@@ -1,4 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
 import {
   getDatabase,
   ref,
@@ -6,16 +7,24 @@ import {
   onValue,
   get,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
 import {
   getAuth,
-  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
 import { firebaseConfig } from "./firebase-config.js";
 
-// Administrator UID
+// ==========================================
+// ADMIN CONFIGURATION
+// ==========================================
+
 const ADMIN_UID = "oVXjtY8EYmNEJXWAJJvhzx3492B3";
+
+// ==========================================
+// DEFAULT CAMERA SETTINGS
+// ==========================================
 
 const DEFAULTS = {
   sourceUrl: "",
@@ -35,8 +44,15 @@ const DEFAULTS = {
   soften: 0,
 };
 
+// ==========================================
+// APPLICATION INITIALIZATION
+// ==========================================
+
 const page = document.body.dataset.page;
+
 const params = new URLSearchParams(window.location.search);
+
+const $ = (id) => document.getElementById(id);
 
 const isConfigured = Boolean(
   firebaseConfig?.apiKey &&
@@ -46,13 +62,10 @@ const isConfigured = Boolean(
   !firebaseConfig.projectId.includes("YOUR_PROJECT"),
 );
 
-const $ = (id) => document.getElementById(id);
-
 let room = params.get("room") || localStorage.getItem("scs-room");
 
 if (page === "control" && !room) {
   room = `scs-${randomToken(24)}`;
-  localStorage.setItem("scs-room", room);
 }
 
 if (page === "control" && room) {
@@ -66,21 +79,32 @@ let auth = null;
 
 let writeTimer = null;
 let writeVersion = 0;
+
 let writeChain = Promise.resolve();
 
 let isApplyingRemote = false;
 let hasLocalEdits = false;
+
 let dragState = null;
 let activeRangeId = null;
 
+// ==========================================
+// RANDOM ROOM GENERATOR
+// ==========================================
+
 function randomToken(length) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+
   const bytes = new Uint8Array(length);
 
   crypto.getRandomValues(bytes);
 
   return Array.from(bytes, (byte) => chars[byte % chars.length]).join("");
 }
+
+// ==========================================
+// SOURCE URL
+// ==========================================
 
 function cleanViewUrl(value) {
   if (!value) return "";
@@ -100,6 +124,10 @@ function cleanViewUrl(value) {
   }
 }
 
+// ==========================================
+// OUTPUT URL
+// ==========================================
+
 function getOutputUrl() {
   const base = $("outputBase")?.value.trim() || "";
 
@@ -118,12 +146,17 @@ function getOutputUrl() {
   }
 }
 
+// ==========================================
+// STATUS
+// ==========================================
+
 function setStatus(kind, message) {
   const element = $("connectionStatus");
 
   if (!element) return;
 
   element.className = `status-pill status-${kind}`;
+
   element.innerHTML = `<i></i> ${message}`;
 }
 
@@ -143,6 +176,10 @@ function showMessage(message, visible = true) {
   element.style.display = visible ? "flex" : "none";
 }
 
+// ==========================================
+// CAMERA RENDER ENGINE
+// ==========================================
+
 function render() {
   const frame = $("cameraFrame");
 
@@ -151,6 +188,7 @@ function render() {
 
     if (source && frame.dataset.src !== source) {
       frame.src = source;
+
       frame.dataset.src = source;
     }
 
@@ -159,42 +197,63 @@ function render() {
     } else {
       showMessage(
         page === "output"
-          ? "Waiting for the control desk to set a VDO.Ninja source."
-          : "Paste your VDO.Ninja VIEW URL in Source Setup.",
+          ? "Waiting for camera settings..."
+          : "Paste your VDO.Ninja VIEW URL.",
       );
     }
 
     const mirrorX = state.mirrorH ? -1 : 1;
+
     const mirrorY = state.mirrorV ? -1 : 1;
 
     frame.style.transform =
-      `translate(${(Number(state.x) / 1920) * 100}%, ${(Number(state.y) / 1080) * 100}%) ` +
+      `translate(
+        ${(Number(state.x) / 1920) * 100}%,
+        ${(Number(state.y) / 1080) * 100}%
+      ) ` +
       `rotate(${Number(state.rotation)}deg) ` +
-      `scale(${Number(state.zoom)}) scaleX(${mirrorX}) scaleY(${mirrorY})`;
+      `scale(${Number(state.zoom)})
+       scaleX(${mirrorX})
+       scaleY(${mirrorY})`;
 
-    frame.style.clipPath = `inset(${Number(state.cropTop)}% ${Number(state.cropRight)}% ${Number(state.cropBottom)}% ${Number(state.cropLeft)}%)`;
+    frame.style.clipPath = `inset(
+        ${Number(state.cropTop)}%
+        ${Number(state.cropRight)}%
+        ${Number(state.cropBottom)}%
+        ${Number(state.cropLeft)}%
+      )`;
 
-    frame.style.filter =
-      `brightness(${Number(state.brightness) / 100}) ` +
-      `contrast(${Number(state.contrast) / 100}) ` +
-      `saturate(${Number(state.saturation) / 100}) ` +
-      `blur(${Number(state.soften || 0)}px)`;
+    frame.style.filter = `brightness(${Number(state.brightness) / 100})
+       contrast(${Number(state.contrast) / 100})
+       saturate(${Number(state.saturation) / 100})
+       blur(${Number(state.soften || 0)}px)`;
   }
 
   if (page !== "control") return;
 
   const values = {
     zoom: `${Number(state.zoom).toFixed(2)}×`,
+
     posX: `${Math.round(Number(state.x))} px`,
+
     posY: `${Math.round(Number(state.y))} px`,
+
     rotation: `${Number(state.rotation).toFixed(1)}°`,
+
     cropTop: `${state.cropTop}%`,
+
     cropRight: `${state.cropRight}%`,
+
     cropBottom: `${state.cropBottom}%`,
+
     cropLeft: `${state.cropLeft}%`,
+
     brightness: `${state.brightness}%`,
+
     contrast: `${state.contrast}%`,
+
     saturation: `${state.saturation}%`,
+
     soften: `${Number(state.soften || 0).toFixed(2)} px`,
   };
 
@@ -241,6 +300,10 @@ function render() {
   updateOutputLink();
 }
 
+// ==========================================
+// OUTPUT LINK
+// ==========================================
+
 function updateOutputLink() {
   const preview = $("outputUrlPreview");
 
@@ -249,8 +312,9 @@ function updateOutputLink() {
   preview.textContent = getOutputUrl() || "Set your hosted output URL first.";
 }
 
-// Serialized Firebase writes prevent older requests
-// from overwriting newer camera settings.
+// ==========================================
+// FIREBASE SAVE ENGINE
+// ==========================================
 
 function queueWrite() {
   if (page !== "control" || !db || !auth?.currentUser || isApplyingRemote) {
@@ -264,7 +328,7 @@ function queueWrite() {
   const saveStatus = $("saveStatus");
 
   if (saveStatus) {
-    saveStatus.textContent = "● SAVING CAMERA SETTINGS…";
+    saveStatus.textContent = "● SAVING CAMERA SETTINGS...";
   }
 
   writeTimer = setTimeout(() => {
@@ -273,13 +337,27 @@ function queueWrite() {
     const stateRef = ref(db, `rooms/${room}/state`);
 
     writeChain = writeChain
+
       .catch(() => {})
-      .then(() => set(stateRef, payload))
+
+      .then(async () => {
+        if (!auth?.currentUser) {
+          throw new Error("Administrator authentication expired.");
+        }
+
+        // Make sure Firebase has a valid authentication token.
+        await auth.currentUser.getIdToken();
+
+        // Save complete camera state.
+        await set(stateRef, payload);
+      })
+
       .then(() => {
         if (thisVersion === writeVersion && $("saveStatus")) {
           $("saveStatus").textContent = "● SYNCED TO LIVE OUTPUT";
         }
       })
+
       .catch((error) => {
         if (thisVersion === writeVersion && $("saveStatus")) {
           $("saveStatus").textContent = `SYNC ERROR: ${error.message}`;
@@ -290,6 +368,10 @@ function queueWrite() {
   }, 220);
 }
 
+// ==========================================
+// UPDATE CAMERA STATE
+// ==========================================
+
 function update(patch) {
   if (page !== "control") return;
 
@@ -297,12 +379,18 @@ function update(patch) {
 
   state = {
     ...state,
+
     ...patch,
   };
 
   render();
+
   queueWrite();
 }
+
+// ==========================================
+// RANGE CONTROLS
+// ==========================================
 
 function bindRange(id, key, convert = Number) {
   const input = $(id);
@@ -315,11 +403,13 @@ function bindRange(id, key, convert = Number) {
 
   input.addEventListener("pointerup", () => {
     activeRangeId = null;
+
     queueWrite();
   });
 
   input.addEventListener("pointercancel", () => {
     activeRangeId = null;
+
     queueWrite();
   });
 
@@ -338,53 +428,70 @@ function bindRange(id, key, convert = Number) {
   input.addEventListener("change", queueWrite);
 }
 
+// ==========================================
+// CONTROL PANEL
+// ==========================================
+
 function bindControls() {
   bindRange("zoom", "zoom");
+
   bindRange("posX", "x");
+
   bindRange("posY", "y");
+
   bindRange("rotation", "rotation");
 
   [
     "cropTop",
+
     "cropRight",
+
     "cropBottom",
+
     "cropLeft",
+
     "brightness",
+
     "contrast",
+
     "saturation",
+
     "soften",
   ].forEach((id) => bindRange(id, id));
 
-  $("flipH")?.addEventListener("click", () =>
+  $("flipH")?.addEventListener("click", () => {
     update({
       mirrorH: !state.mirrorH,
-    }),
-  );
+    });
+  });
 
-  $("flipV")?.addEventListener("click", () =>
+  $("flipV")?.addEventListener("click", () => {
     update({
       mirrorV: !state.mirrorV,
-    }),
-  );
+    });
+  });
 
-  $("centerImage")?.addEventListener("click", () =>
+  $("centerImage")?.addEventListener("click", () => {
     update({
       x: 0,
+
       y: 0,
-    }),
-  );
+    });
+  });
 
   $("resetAll")?.addEventListener("click", () => {
     const sourceUrl = state.sourceUrl;
 
-    hasLocalEdits = true;
-
     state = {
       ...DEFAULTS,
+
       sourceUrl,
     };
 
+    hasLocalEdits = true;
+
     render();
+
     queueWrite();
   });
 
@@ -410,7 +517,7 @@ function bindControls() {
     const status = $("saveStatus");
 
     if (status) {
-      status.textContent = "SOURCE APPLIED — SAVING…";
+      status.textContent = "SOURCE APPLIED — SAVING...";
     }
   });
 
@@ -438,7 +545,9 @@ function bindControls() {
     roomCode.value = room || "MISSING ROOM";
   }
 
-  $("copyRoom")?.addEventListener("click", () => copyText(room, $("copyRoom")));
+  $("copyRoom")?.addEventListener("click", () => {
+    copyText(room, $("copyRoom"));
+  });
 
   $("copyOutput")?.addEventListener("click", copyOutputLink);
 
@@ -482,16 +591,18 @@ function bindControls() {
 
       state = {
         ...DEFAULTS,
+
         ...parsed,
       };
 
       render();
+
       queueWrite();
 
       const status = $("saveStatus");
 
       if (status) {
-        status.textContent = "PRESET LOADED — SAVING…";
+        status.textContent = "PRESET LOADED — SAVING...";
       }
     } catch {
       const status = $("saveStatus");
@@ -505,6 +616,10 @@ function bindControls() {
   bindDrag();
 }
 
+// ==========================================
+// DRAG CAMERA PREVIEW
+// ==========================================
+
 function bindDrag() {
   const stage = $("previewStage");
 
@@ -517,10 +632,15 @@ function bindDrag() {
 
     dragState = {
       pointerId: event.pointerId,
+
       startClientX: event.clientX,
+
       startClientY: event.clientY,
+
       startX: Number(state.x),
+
       startY: Number(state.y),
+
       rect: stage.getBoundingClientRect(),
     };
 
@@ -554,9 +674,15 @@ function bindDrag() {
   };
 
   stage.addEventListener("pointerup", endDrag);
+
   stage.addEventListener("pointercancel", endDrag);
+
   stage.addEventListener("lostpointercapture", endDrag);
 }
+
+// ==========================================
+// CLIPBOARD
+// ==========================================
 
 async function copyText(value, button) {
   if (!value) return;
@@ -577,10 +703,14 @@ async function copyText(value, button) {
     const status = $("saveStatus");
 
     if (status) {
-      status.textContent = "Clipboard unavailable; copy the text manually.";
+      status.textContent = "Clipboard unavailable; copy manually.";
     }
   }
 }
+
+// ==========================================
+// COPY OUTPUT URL
+// ==========================================
 
 function copyOutputLink() {
   const url = getOutputUrl();
@@ -600,6 +730,10 @@ function copyOutputLink() {
   copyText(url, $("copyOutputTop") || $("copyOutput"));
 }
 
+// ==========================================
+// FIREBASE CONNECTION
+// ==========================================
+
 async function connectFirebase() {
   if (!isConfigured) {
     if (page === "control") {
@@ -608,8 +742,7 @@ async function connectFirebase() {
       const status = $("saveStatus");
 
       if (status) {
-        status.textContent =
-          "Check the real Firebase settings in firebase-config.js.";
+        status.textContent = "Check firebase-config.js.";
       }
     } else {
       showMessage("Firebase is not configured. Check firebase-config.js.");
@@ -619,14 +752,22 @@ async function connectFirebase() {
   }
 
   try {
+    // Initialize Firebase.
     const app = initializeApp(firebaseConfig);
 
     db = getDatabase(app);
+
     auth = getAuth(app);
 
-    if (page === "control") {
-      // Only administrator can access the control desk.
+    // Wait until Firebase restores the previous login session.
+    await auth.authStateReady();
 
+    // ======================================
+    // ADMIN AUTHENTICATION
+    // ======================================
+
+    if (page === "control") {
+      // Remove a session belonging to a different user.
       if (auth.currentUser && auth.currentUser.uid !== ADMIN_UID) {
         await signOut(auth);
       }
@@ -658,28 +799,28 @@ async function connectFirebase() {
         if (credential.user.uid !== ADMIN_UID) {
           await signOut(auth);
 
-          throw new Error(
-            "This Firebase account is not the configured administrator.",
-          );
+          throw new Error("This account is not the configured administrator.");
         }
 
         localStorage.setItem("scs-admin-email", email.trim());
       }
 
       if (auth.currentUser?.uid !== ADMIN_UID) {
-        throw new Error(
-          "The signed-in Firebase account is not the configured administrator.",
-        );
+        throw new Error("Administrator authentication failed.");
       }
+
+      // Force a fresh Firebase ID token.
+      await auth.currentUser.getIdToken(true);
 
       setStatus("connected", "SYNC CONNECTED");
-    } else if (page === "output") {
-      // Output only needs read access.
-
-      if (!auth.currentUser) {
-        await signInAnonymously(auth);
-      }
     }
+
+    // ======================================
+    // OUTPUT DOES NOT NEED AUTHENTICATION
+    // ======================================
+
+    // Output uses public read permission.
+    // No anonymous account is needed here.
 
     if (!room) {
       showMessage(
@@ -691,11 +832,11 @@ async function connectFirebase() {
 
     const stateRef = ref(db, `rooms/${room}/state`);
 
-    if (page === "control") {
-      // Read the room once on startup.
-      // Do not subscribe the control page to its own state.
-      // This prevents stale remote snapshots from resetting sliders.
+    // ======================================
+    // CONTROL DESK
+    // ======================================
 
+    if (page === "control") {
       const snapshot = await get(stateRef);
 
       const remoteState = snapshot.val();
@@ -705,6 +846,7 @@ async function connectFirebase() {
 
         state = {
           ...DEFAULTS,
+
           ...remoteState,
         };
 
@@ -713,8 +855,7 @@ async function connectFirebase() {
 
       render();
 
-      // Publish defaults for new rooms or edits made during login.
-
+      // Publish initial state if room is new.
       if (hasLocalEdits || !remoteState) {
         queueWrite();
       }
@@ -728,6 +869,10 @@ async function connectFirebase() {
       return;
     }
 
+    // ======================================
+    // LIVE OUTPUT LISTENER
+    // ======================================
+
     if (page === "output") {
       onValue(
         stateRef,
@@ -738,6 +883,7 @@ async function connectFirebase() {
           if (remoteState && typeof remoteState === "object") {
             state = {
               ...DEFAULTS,
+
               ...remoteState,
             };
 
@@ -752,7 +898,7 @@ async function connectFirebase() {
         (error) => {
           showMessage(`Database error: ${error.message}`);
 
-          console.error("Stream Cam Studio output listener failed:", error);
+          console.error("Output listener failed:", error);
         },
       );
     }
@@ -769,14 +915,17 @@ async function connectFirebase() {
       status.textContent = `CONNECTION ERROR: ${error.message}`;
     }
 
-    console.error("Stream Cam Studio Firebase connection failed:", error);
+    console.error("Firebase connection failed:", error);
   }
 }
 
-// Initialize application
+// ==========================================
+// APPLICATION START
+// ==========================================
 
 if (page === "control") {
   bindControls();
+
   render();
 } else if (page === "output") {
   if (!room) {
