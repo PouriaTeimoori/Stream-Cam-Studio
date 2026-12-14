@@ -1,21 +1,31 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Stream Cam Studio — Live Output</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body class="output-page" data-page="output">
-  <main id="outputStage" class="stage stage-output">
-    <iframe id="cameraFrame" title="Stream Cam Studio live camera"
-      allow="autoplay; camera; microphone; fullscreen; picture-in-picture; display-capture"
-      referrerpolicy="no-referrer"></iframe>
-    <div id="outputMessage" class="output-message">
-      <strong>STREAM CAM STUDIO</strong>
-      <span id="outputMessageText">Waiting for the control desk…</span>
-    </div>
-  </main>
-  <script type="module" src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stream Cam Studio — Live Output</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="output-page" data-page="output">
+    <main id="outputStage" class="stage stage-output">
+      <iframe
+        id="cameraFrame"
+        title="Stream Cam Studio live camera"
+        allow="
+          autoplay;
+          camera;
+          microphone;
+          fullscreen;
+          picture-in-picture;
+          display-capture;
+        "
+        referrerpolicy="no-referrer"
+      ></iframe>
+      <div id="outputMessage" class="output-message">
+        <strong>STREAM CAM STUDIO</strong>
+        <span id="outputMessageText">Waiting for the control desk…</span>
+      </div>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
 </html>
