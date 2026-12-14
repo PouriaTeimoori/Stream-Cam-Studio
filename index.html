@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stream Cam Studio — Control Desk</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="control-page" data-page="control">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Stream Cam Studio">
+        <span class="brand-mark">SC</span>
+        <span class="brand-copy"><strong>STREAM CAM</strong><small>STUDIO / CONTROL DESK</small></span>
+      </a>
+      <div class="topbar-center">
+        <span class="live-dot"></span><span>CONTROL ROOM</span>
+        <span class="top-divider"></span>
+        <span class="muted">1920 × 1080 OUTPUT</span>
+      </div>
+      <div class="topbar-right">
+        <span id="connectionStatus" class="status-pill status-waiting"><i></i> CONNECTING</span>
+        <button id="copyOutputTop" class="button button-primary button-small">COPY OUTPUT URL ↗</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="preview-column">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">PROGRAM MONITOR <span class="eyebrow-line"></span></div>
+            <h1>Camera preview</h1>
+          </div>
+          <div class="preview-meta">
+            <span class="meta-chip">16:9</span>
+            <span class="meta-chip">FULL HD</span>
+            <span class="meta-chip meta-chip-live"><i></i> LIVE PREVIEW</span>
+          </div>
+        </div>
+
+        <div class="monitor-shell">
+          <div class="monitor-toolbar">
+            <div class="monitor-label"><span class="monitor-icon">◉</span> VDO.NINJA SOURCE</div>
+            <div class="monitor-toolbar-right">
+              <span id="sourceState" class="muted tiny">SOURCE NOT SET</span>
+              <button id="fullscreenPreview" class="icon-button" title="Fullscreen preview">⛶</button>
+            </div>
+          </div>
+          <div id="previewStage" class="stage stage-preview">
+            <iframe id="cameraFrame" title="VDO.Ninja camera preview"
+              allow="autoplay; camera; microphone; fullscreen; picture-in-picture; display-capture"
+              referrerpolicy="no-referrer"></iframe>
+            <div class="stage-grid" aria-hidden="true"></div>
+            <div class="stage-crosshair" aria-hidden="true"></div>
+            <div class="stage-corner stage-corner-tl"></div>
+            <div class="stage-corner stage-corner-tr"></div>
+            <div class="stage-corner stage-corner-bl"></div>
+            <div class="stage-corner stage-corner-br"></div>
+            <div id="dragHint" class="drag-hint">DRAG TO REPOSITION</div>
+            <div id="previewMessage" class="preview-message">
+              <div class="preview-message-icon">◉</div>
+              <strong>Waiting for camera source</strong>
+              <span>Paste your VDO.Ninja VIEW URL in Source Setup.</span>
+            </div>
+          </div>
+          <div class="monitor-footer">
+            <span><b class="footer-led"></b> OUTPUT CANVAS LOCKED</span>
+            <span id="positionReadout">X 0 / Y 0</span>
+            <span>DRAG TO MOVE · SCROLL NOT REQUIRED</span>
+          </div>
+        </div>
+
+        <section class="source-card panel">
+          <div class="panel-heading">
+            <div><span class="panel-index">01</span><h2>Source setup</h2></div>
+            <span class="panel-note">VDO.NINJA VIEW LINK</span>
+          </div>
+          <div class="source-row">
+            <input id="sourceUrl" class="text-input" type="url" placeholder="https://vdo.ninja/?view=YOUR_ID" autocomplete="off">
+            <button id="applySource" class="button button-primary">APPLY SOURCE</button>
+          </div>
+          <p class="helper-text">Use the VIEW link from VDO.Ninja, not the phone's PUSH link. Clean output and transparency parameters are added automatically.</p>
+        </section>
+
+        <section class="sync-card panel">
+          <div class="panel-heading">
+            <div><span class="panel-index">02</span><h2>Remote output</h2></div>
+            <span class="panel-note">LIGHTSTREAM DESTINATION</span>
+          </div>
+          <div class="sync-grid">
+            <div>
+              <label class="field-label" for="roomCode">PRIVATE SYNC ROOM</label>
+              <div class="inline-field">
+                <input id="roomCode" class="text-input mono" readonly>
+                <button id="copyRoom" class="button button-quiet">COPY</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="outputBase">PUBLIC OUTPUT PAGE URL</label>
+              <input id="outputBase" class="text-input" type="url" placeholder="https://your-site.example/output.html">
+            </div>
+          </div>
+          <div class="output-link-row">
+            <div class="output-link-preview"><span class="link-icon">↗</span><span id="outputUrlPreview">Set your public output URL after hosting.</span></div>
+            <button id="copyOutput" class="button button-primary">COPY LIGHTSTREAM URL</button>
+          </div>
+          <p class="helper-text">The control desk stays on your PC. Host this project publicly over HTTPS, then add the generated output URL to Lightstream as a Browser Source.</p>
+        </section>
+      </section>
+
+      <aside class="controls-column">
+        <div class="controls-header">
+          <div><div class="eyebrow">IMAGE CONTROL</div><h2>Inspector</h2></div>
+          <button id="resetAll" class="button button-quiet button-small">↺ RESET ALL</button>
+        </div>
+
+        <section class="control-panel panel">
+          <div class="panel-heading compact">
+            <div><span class="panel-index">A</span><h3>Transform</h3></div>
+            <span class="panel-note">POSITION & SCALE</span>
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="zoom">Scale / Zoom</label><output id="zoomValue">1.00×</output></div>
+            <input id="zoom" type="range" min="1" max="3" step="0.01" value="1">
+            <div class="range-ends"><span>FIT</span><span>3.00×</span></div>
+          </div>
+          <div class="xy-grid">
+            <div class="control-group">
+              <div class="range-heading"><label for="posX">Position X</label><output id="posXValue">0 px</output></div>
+              <input id="posX" type="range" min="-960" max="960" step="1" value="0">
+            </div>
+            <div class="control-group">
+              <div class="range-heading"><label for="posY">Position Y</label><output id="posYValue">0 px</output></div>
+              <input id="posY" type="range" min="-540" max="540" step="1" value="0">
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="rotation">Rotation</label><output id="rotationValue">0°</output></div>
+            <input id="rotation" type="range" min="-20" max="20" step="0.1" value="0">
+          </div>
+          <div class="button-row">
+            <button id="flipH" class="toggle-button" aria-pressed="false">⇋ <span>FLIP H</span></button>
+            <button id="flipV" class="toggle-button" aria-pressed="false">⇅ <span>FLIP V</span></button>
+            <button id="centerImage" class="button button-quiet">CENTER</button>
+          </div>
+        </section>
+
+        <section class="control-panel panel">
+          <div class="panel-heading compact">
+            <div><span class="panel-index">B</span><h3>Crop edges</h3></div>
+            <span class="panel-note">PERCENT</span>
+          </div>
+          <div class="crop-grid">
+            <div class="control-group"><div class="range-heading"><label for="cropTop">Top</label><output id="cropTopValue">0%</output></div><input id="cropTop" type="range" min="0" max="20" step="0.5" value="0"></div>
+            <div class="control-group"><div class="range-heading"><label for="cropRight">Right</label><output id="cropRightValue">0%</output></div><input id="cropRight" type="range" min="0" max="20" step="0.5" value="0"></div>
+            <div class="control-group"><div class="range-heading"><label for="cropBottom">Bottom</label><output id="cropBottomValue">0%</output></div><input id="cropBottom" type="range" min="0" max="20" step="0.5" value="0"></div>
+            <div class="control-group"><div class="range-heading"><label for="cropLeft">Left</label><output id="cropLeftValue">0%</output></div><input id="cropLeft" type="range" min="0" max="20" step="0.5" value="0"></div>
+          </div>
+          <p class="micro-note">Crop trims the visible edges. Increase Zoom afterwards to fill the 16:9 frame without showing empty edges.</p>
+        </section>
+
+        <section class="control-panel panel">
+          <div class="panel-heading compact">
+            <div><span class="panel-index">C</span><h3>Image</h3></div>
+            <span class="panel-note">COLOR</span>
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="brightness">Brightness</label><output id="brightnessValue">100%</output></div>
+            <input id="brightness" type="range" min="50" max="150" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="contrast">Contrast</label><output id="contrastValue">100%</output></div>
+            <input id="contrast" type="range" min="50" max="180" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="saturation">Saturation</label><output id="saturationValue">100%</output></div>
+            <input id="saturation" type="range" min="0" max="200" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="range-heading"><label for="soften">Noise softening</label><output id="softenValue">0.00 px</output></div>
+            <input id="soften" type="range" min="0" max="0.8" step="0.05" value="0">
+            <p class="micro-note">Optional subtle blur. Start at 0.15–0.25 px; too much will soften facial detail.</p>
+          </div>
+        </section>
+
+        <section class="actions-panel">
+          <button id="savePreset" class="button button-secondary">＋ SAVE PRESET</button>
+          <button id="loadPreset" class="button button-quiet">LOAD PRESET</button>
+          <span id="saveStatus" class="save-status">Changes sync automatically.</span>
+        </section>
+
+        <div class="footnote"><span class="footer-led"></span> STREAM CAM STUDIO <span>BUILD 01.1</span></div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
